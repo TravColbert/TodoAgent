@@ -1,10 +1,6 @@
 # Detect AI Slop
 
-Audit the whole codebase looking for mistakes that generative AI agents, like
-you, tend to make. These mistakes appear as structural and syntactic red flags.
-While the code executes, it relies on bloated logic, lazy error handling, or
-cargo-cult anti-patterns. Identifying these traits prevents technical debt from
-accumulating.
+Audit the whole codebase looking for mistakes that generative AI agents, like you, tend to make. These mistakes appear as structural and syntactic red flags. While the code executes, it relies on bloated logic, lazy error handling, or cargo-cult anti-patterns. Identifying these traits prevents technical debt from accumulating.
 
 Among these kinds of mistakes are:
 
@@ -64,7 +60,4 @@ Among these kinds of mistakes are:
 - npm/pip/cargo/go dependency audit
 - Dependency audit could not run because tooling or lockfile context was missing
 
-Skip analyzing files that are specified in .gitignore. Add issues to TODO.md
-under the heading: "## AI Slop". Do not modify code. Mark all issues in
-markdown todo style: `- [ ]`. I will manually mark which entries need to be
-addressed by marking the issue with `[-]`.
+Skip analyzing files that are specified in .gitignore. Add issues to TODO.md under the heading: "## AI Slop". Do not modify code. Mark all issues in markdown todo style: `- [ ]`. I will manually mark which entries need to be addressed by marking the issue with `[-]`.
