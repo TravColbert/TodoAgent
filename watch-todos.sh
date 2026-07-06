@@ -2,10 +2,15 @@
 #
 # watch-todos.sh — monitor TODO.md and dispatch TODO-management skills on change.
 #
-# Usage: watch-todos.sh [-m|--model NAME] [DIR]
+# Usage: watch-todos.sh [-m|--model NAME] [--allow-edits] [DIR]
 #   NAME model to run the agents with, passed to `claude --model` (an alias
 #        like sonnet/opus/haiku or a full ID like claude-opus-4-8). Omit to
 #        use claude's own configured default.
+#   --allow-edits
+#        opt in to letting the fix agent modify the target codebase. Without
+#        it (the default), a [-] task is detected but /todos-fix is NOT
+#        dispatched. Bootstrap (/todos-create) and explanations (/todos-explain)
+#        are unaffected and always run.
 #   DIR  source folder whose TODO.md to watch (default: current directory).
 #        Install the script once and point it at any project, e.g.
 #            ./watch-todos.sh --model sonnet /path/to/my/project
@@ -22,9 +27,11 @@
 # Requires `entr` (install with: sudo apt install entr) and `claude`.
 #
 # Env vars:
-#   WATCH_DIR  directory containing TODO.md (overridden by the DIR argument)
-#   MODEL      model for the agents (overridden by the --model flag)
-#   DRY_RUN    if set, log the agent commands instead of running them
+#   WATCH_DIR    directory containing TODO.md (overridden by the DIR argument)
+#   MODEL        model for the agents (overridden by the --model flag)
+#   ALLOW_EDITS  if set, permit the [-] fix agent to modify code (same as
+#                --allow-edits; the flag also sets it)
+#   DRY_RUN      if set, log the agent commands instead of running them
 
 set -uo pipefail
 
@@ -42,6 +49,8 @@ while [[ $# -gt 0 ]]; do
       MODEL="$2"; shift 2 ;;
     --model=*)
       MODEL="${1#--model=}"; shift ;;
+    --allow-edits)
+      ALLOW_EDITS=1; shift ;;
     *)
       ARGS+=("$1"); shift ;;
   esac
@@ -67,6 +76,7 @@ fi
 TODO="$WATCH_DIR/TODO.md"
 export WATCH_DIR             # inherited by the self-invoked `handle` subprocess
 export MODEL="${MODEL:-}"    # same — empty means claude's configured default
+export ALLOW_EDITS="${ALLOW_EDITS:-}"  # same — empty means the fix agent is gated off
 
 # Run a single skill, honoring MODEL and DRY_RUN. $1 = slash command
 # (e.g. /todos-fix).
@@ -104,10 +114,16 @@ spinner() {
 run_handler() {
   local pids=()
   if grep -qE '^[[:space:]]*- \[-\]' "$TODO"; then
-    echo "[watch-todos] [-] detected -> /todos-fix" >&2
-    show_tasks '^[[:space:]]*- \[-\]'
-    run_agent "/todos-fix" &
-    pids+=($!)
+    if [[ -n "$ALLOW_EDITS" ]]; then
+      echo "[watch-todos] [-] detected -> /todos-fix" >&2
+      show_tasks '^[[:space:]]*- \[-\]'
+      run_agent "/todos-fix" &
+      pids+=($!)
+    else
+      echo "[watch-todos] [-] detected but edits are disabled; skipping /todos-fix." >&2
+      echo "[watch-todos]   pass --allow-edits (or set ALLOW_EDITS=1) to enable code changes." >&2
+      show_tasks '^[[:space:]]*- \[-\]'
+    fi
   fi
   if grep -qE '^[[:space:]]*- \[\?\]' "$TODO"; then
     echo "[watch-todos] [?] detected -> /todos-explain" >&2
@@ -162,7 +178,7 @@ stop() {
 }
 trap stop INT TERM
 
-echo "[watch-todos] watching $TODO${MODEL:+ (model: $MODEL)} (Ctrl-C to stop)"
+echo "[watch-todos] watching $TODO${MODEL:+ (model: $MODEL)} (edits: ${ALLOW_EDITS:+on}${ALLOW_EDITS:-off}) (Ctrl-C to stop)"
 while [[ $KEEP_WATCHING -eq 1 ]]; do
   echo "$TODO" | entr -n -d -p bash "$0" handle &
   ENTR_PID=$!
