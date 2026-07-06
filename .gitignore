@@ -9,3 +9,6 @@ Thumbs.db
 
 # Shell history
 .bash_history
+
+# Local, per-checkout task list (dogfooded working state, not a repo artifact)
+TODO.md
