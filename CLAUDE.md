@@ -22,7 +22,7 @@ tmp=$(mktemp -d); printf -- '- [-] task\n' > "$tmp/TODO.md"
 DRY_RUN=1 WATCH_DIR="$tmp" bash watch-todos.sh handle
 ```
 
-Runtime dependencies: `entr` and `claude` on PATH.
+Runtime dependencies: `entr` and `claude` on PATH (developed against entr 5.1 and Claude Code 2.1; see the `watch-todos.sh` header for the flags and exit-code contract relied upon).
 
 ## Architecture
 
@@ -45,14 +45,15 @@ Missing or empty TODO.md at startup triggers `/todos-create` to bootstrap it. `/
 
 The `[-]` and `[?]` handlers run as parallel background jobs within one dispatch.
 
-**Skills deployment.** `skills/*.md` is the source of truth, but Claude Code reads them from `~/.claude/commands/` — they are plain copies, not symlinks. After editing a skill, re-copy it:
+**Skills deployment.** `skills/*.md` is the source of truth, but Claude Code reads them from `~/.claude/commands/` — they are plain copies, not symlinks. After editing a skill, re-copy it with the install script:
 
 ```bash
-cp skills/*.md ~/.claude/commands/
+./install.sh          # copy skills/*.md -> ~/.claude/commands/
+./install.sh --check  # report skills that are out of date (copies nothing)
 ```
 
 Editing `skills/` alone has no effect on the running agents.
 
 ## Known quirk
 
-Under `DRY_RUN` with no TODO.md, the bootstrap never actually creates the file, so entr loops printing "unable to stat" until killed.
+Under `DRY_RUN` with no TODO.md, the bootstrap never actually creates the file, so entr has nothing to watch. The watch loop now detects entr's non-zero exit, prints a diagnostic, and stops (rather than the old behavior of looping on "unable to stat" until killed).

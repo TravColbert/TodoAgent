@@ -1,0 +1,14 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Editor swap / backup files
+*.swp
+*.swo
+*~
+
+# Shell history
+.bash_history
+
+# Local, per-checkout task list (dogfooded working state, not a repo artifact)
+TODO.md
