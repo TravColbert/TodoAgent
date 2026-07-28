@@ -2,7 +2,7 @@
 
 Read TODO.md and act on every task marked `[-]`, independently. For each:
 
-1. **Validate.** Locate the code the task refers to and confirm the problem is
+1. **Validate.** Locate the code the task refers to and confirm the issue is
    real. Mark it `[#]` (and note why in the line) if the referenced code doesn't
    exist, the condition can't actually occur, or it's already handled.
 
